@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天導学園 関係者名簿・顔一覧</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a24;
+      --card: #1e2330;
+      --line: rgba(232, 204, 158, 0.22);
+      --gold: #e8cc9e;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f472b6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 17, 23, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="search"] {
+      flex: 1 1 180px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 2px;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--gold);
+      color: #14161f;
+      font-weight: 700;
+      border-color: var(--gold);
+    }
+    main {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      background: #12151e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+    }
+    .fallback-avatar {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .meta { padding: 8px 10px; }
+    .id-role {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .name {
+      margin-top: 2px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .note {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #d1d5db;
+      line-height: 1.4;
+    }
+    dialog {
+      width: min(92vw, 420px);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 14px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    .modal-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .close-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 9px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--gold);
+      color: #14161f;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>天導学園 関係者名簿（<span id="count">0</span>名）</h1>
+    <div class="controls">
+      <input id="q" type="search" placeholder="ID・名前・役職・噂で検索" />
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+
+  <main id="grid"></main>
+
+  <dialog id="modal">
+    <img id="m-img" class="modal-img" alt="" />
+    <div id="m-sub" class="id-role"></div>
+    <h2 id="m-name" style="margin:4px 0 8px;font-size:18px;"></h2>
+    <div id="m-body" style="font-size:13px;line-height:1.6;"></div>
+    <button class="close-btn" id="m-close" type="button">閉じる</button>
+  </dialog>
+
+  <script>
+    // ここに全63名データを追加（画像ファイルは ./images/ID.png または ./images/ID.jpg を想定）
+    const ROSTER = [
+      {
+        id: "S20",
+        name: "宮沢 詩織",
+        group: "19歳組",
+        role: "自校・19歳組・寮長補佐",
+        rumor: "寮の合鍵を肌身離さず持っている",
+        fetish: "鍵のかかった部屋での秘密の逢瀬",
+        weakness: "寮の管理業務に伴う責任と疲労",
+        img: "" // 任意: "https://..." または空欄で ./images/S20.png -> .jpg 自動試行
+      }
+    ];
+
+    const GROUPS = ["すべて", "上層部", "教師", "20歳組", "19歳組", "18歳組", "他校", "協会"];
+    let activeGroup = "すべて";
+
+    const $tabs = document.getElementById("tabs");
+    const $grid = document.getElementById("grid");
+    const $q = document.getElementById("q");
+    const $count = document.getElementById("count");
+    const $modal = document.getElementById("modal");
+
+    function candidateUrls(item) {
+      if (item.img) return [item.img];
+      return [`./images/${item.id}.png`, `./images/${item.id}.jpg`, `./images/${item.id}.webp`];
+    }
+
+    function attachImage(container, item) {
+      const urls = candidateUrls(item);
+      let idx = 0;
+      const img = document.createElement("img");
+      img.alt = item.name;
+      img.loading = "lazy";
+      const tryNext = () => {
+        if (idx >= urls.length) {
+          img.remove();
+          const fb = document.createElement("div");
+          fb.className = "fallback-avatar";
+          fb.textContent = item.name.slice(0, 1);
+          container.appendChild(fb);
+          return;
+        }
+        img.src = urls[idx++];
+      };
+      img.onerror = tryNext;
+      container.appendChild(img);
+      tryNext();
+    }
+
+    function renderTabs() {
+      $tabs.innerHTML = "";
+      GROUPS.forEach((g) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (g === activeGroup ? " active" : "");
+        btn.textContent = g;
+        btn.onclick = () => {
+          activeGroup = g;
+          renderTabs();
+          renderGrid();
+        };
+        $tabs.appendChild(btn);
+      });
+    }
+
+    function openModal(item) {
+      const mImg = document.getElementById("m-img");
+      const urls = candidateUrls(item);
+      let idx = 0;
+      mImg.style.display = "block";
+      mImg.onerror = () => {
+        if (idx < urls.length) mImg.src = urls[idx++];
+        else mImg.style.display = "none";
+      };
+      mImg.src = urls[idx++];
+
+      document.getElementById("m-sub").textContent = `${item.id} / ${item.role}`;
+      document.getElementById("m-name").textContent = item.name;
+      document.getElementById("m-body").innerHTML = [
+        item.rumor && `<div><strong>噂：</strong>${item.rumor}</div>`,
+        item.fetish && `<div><strong>性癖：</strong>${item.fetish}</div>`,
+        item.weakness && `<div><strong>弱点：</strong>${item.weakness}</div>`
+      ].filter(Boolean).join("") || "詳細未登録";
+      $modal.showModal();
+    }
+
+    function renderGrid() {
+      const kw = $q.value.trim().toLowerCase();
+      const list = ROSTER.filter((item) => {
+        const groupOk = activeGroup === "すべて" || item.group === activeGroup;
+        const hay = `${item.id} ${item.name} ${item.role} ${item.rumor || ""}`.toLowerCase();
+        return groupOk && (!kw || hay.includes(kw));
+      });
+
+      $count.textContent = list.length;
+      $grid.innerHTML = "";
+
+      list.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.onclick = () => openModal(item);
+
+        const wrap = document.createElement("div");
+        wrap.className = "thumb-wrap";
+        attachImage(wrap, item);
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = `
+          <div class="id-role"><span>${item.id}</span><span>${item.group}</span></div>
+          <div class="name">${item.name}</div>
+          <div class="note">${item.role}</div>
+        `;
+
+        card.append(wrap, meta);
+        $grid.appendChild(card);
+      });
+    }
+
+    document.getElementById("m-close").onclick = () => $modal.close();
+    $q.oninput = renderGrid;
+
+    renderTabs();
+    renderGrid();
+  </script>
+</body>
+</html>
